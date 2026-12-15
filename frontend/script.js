@@ -1,38 +1,48 @@
 async function sendJsonRequest() {
-    const scenarioNumber = document.getElementById('scenarioNumber').value;
-    const drillingRate = document.getElementById('drillingRate').value;
-    const oilPrice = document.getElementById('oilPrice').value;
-    const exchangeRate = document.getElementById('exchangeRate').value;
+    const responseEl = document.getElementById('response');
 
-    // Создание JSON-запроса
-    const jsonData = {
-        scenarioNumber: Number(scenarioNumber),
-        drillingRate: Number(drillingRate),
-        oilPrice: Number(oilPrice),
-        exchangeRate: Number(exchangeRate)
+    const show = (html) => {
+        responseEl.innerHTML = html;
+        responseEl.style.visibility = 'visible';
     };
 
+    const jsonData = {
+        scenarioNumber: Number(document.getElementById('scenarioNumber').value),
+        drillingRate: Number(document.getElementById('drillingRate').value),
+        oilPrice: Number(document.getElementById('oilPrice').value),
+        exchangeRate: Number(document.getElementById('exchangeRate').value)
+    };
+
+    if (Object.values(jsonData).some(v => Number.isNaN(v))) {
+        show('<strong>Ошибка:</strong> заполните все поля числовыми значениями');
+        return;
+    }
+
+    show('Модель выполняется...');
+
     try {
-        const response = await axios.post("http://localhost:8080/api/model", jsonData, {
-            headers: {
-            'Content-Type': 'application/json'
-            }
+        const response = await fetch('http://localhost:8080/api/model', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(jsonData)
         });
 
-        const responseEl = document.getElementById('response');
+        const text = await response.text();
+        let data;
 
-        if (response.status === 200) {
-            responseEl.innerHTML = `<strong>Успех:</strong> Запись успешно добавлена!`;
-        } else {
-            responseEl.innerHTML = `<strong>Ответ:</strong> ${JSON.stringify(response.data, null, 2)}`;
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = text;
         }
 
-        responseEl.style.visibility = 'visible'; // Показываем ответ
+        if (response.ok) {
+            show('<strong>Успех:</strong> Запись успешно добавлена!');
+        } else {
+            show(`<strong>Ошибка ${response.status}:</strong> <pre>${JSON.stringify(data, null, 2)}</pre>`);
+        }
 
     } catch (error) {
-        const responseEl = document.getElementById('response');
-
-        responseEl.innerHTML = `<strong>Ошибка:</strong> ${error.response?.status || ''} ${error.message}`;
-        responseEl.style.visibility = 'visible'; // Показываем ответ
+        show(`<strong>Ошибка сети:</strong> ${error.message}`);
     }
 }
